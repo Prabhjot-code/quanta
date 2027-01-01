@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanta devnet-0 explorer</title>
+<style>
+:root{--bg:#0b0f14;--card:#121822;--line:#1f2937;--fg:#dbe4ee;--dim:#7b8a9c;
+--ok:#34d399;--bad:#f87171;--acc:#60a5fa}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 ui-monospace,
+Menlo,Consolas,monospace;padding:24px}
+h1{font-size:18px;margin-bottom:2px} .sub{color:var(--dim);margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:12px;margin-bottom:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+padding:14px}
+.card .v{font-size:20px;color:var(--acc)} .card .l{color:var(--dim);
+font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px}
+.ok{background:rgba(52,211,153,.15);color:var(--ok)}
+.bad{background:rgba(248,113,113,.15);color:var(--bad)}
+table{width:100%;border-collapse:collapse;background:var(--card);
+border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:20px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+td{font-size:12px} .mono{color:var(--acc)}
+h2{font-size:13px;color:var(--dim);text-transform:uppercase;
+letter-spacing:.08em;margin:18px 0 8px}
+footer{color:var(--dim);font-size:11px;margin-top:24px}
+</style></head><body>
+<h1>Quanta devnet-0 · testnet explorer</h1>
+<div class="sub">post-quantum private smart-contract cash · simulated P2P ·
+trusted-operator mode with independent verification by every full node</div>
+<div id="root"></div>
+<footer>Devnet artifact — toy parameters (DESIGN.md §9). Snapshot of the
+in-memory state at generation time; refresh by re-running demo3.py.</footer>
+<script>
+const DATA = {"network": "quanta-devnet-0", "windows": 7, "consistency": true, "pool_notes": 12, "nullifiers": 5, "treasury": 20900000, "vault": 2, "exits_folded": 1, "exits_challenged": 1, "refuge_notes": 1, "faucet_drips": 255, "nodes": [{"name": "l1-alpha", "role": "full node \u00b7 L2 sync (challenger)", "window": 7, "finalized": 7, "alerts": 1, "refuge": 1}, {"name": "l1-beta", "role": "full node", "window": 7, "finalized": 7, "alerts": 1, "refuge": 1}, {"name": "l1-gamma", "role": "full node", "window": 7, "finalized": 7, "alerts": 1, "refuge": 1}], "cert_chain": [{"window": 1, "pool_root": "bb3067e7de07cc4a", "chain_root": "ea846f90af3a34ca", "smt_root": "730b03da836b9051"}, {"window": 2, "pool_root": "e3aaad8fc52f37ec", "chain_root": "ea846f90af3a34ca", "smt_root": "730b03da836b9051"}, {"window": 3, "pool_root": "b28449ac3f445f7e", "chain_root": "61992beefd375f0c", "smt_root": "357a0e2b5e6786c8"}, {"window": 4, "pool_root": "2c84d9e65cd6d570", "chain_root": "bfb680f6b6b75226", "smt_root": "af7ce3a9c592285f"}, {"window": 5, "pool_root": "2c84d9e65cd6d570", "chain_root": "bfb680f6b6b75226", "smt_root": "af7ce3a9c592285f"}, {"window": 6, "pool_root": "2c84d9e65cd6d570", "chain_root": "c209417cea572c08", "smt_root": "0ffc6b89099c46c8"}, {"window": 7, "pool_root": "730c65b33c1bbe7b", "chain_root": "063be1f5185741a3", "smt_root": "0f8ff081a7abd7d5"}], "alerts": {"l1-alpha": ["window 5: cert rejected: operator signature invalid"], "l1-beta": ["window 5: cert rejected: operator signature invalid"], "l1-gamma": ["window 5: cert rejected: operator signature invalid"]}};
+const root = document.getElementById('root');
+const stat = (l, v) => `<div class="card"><div class="l">${l}</div>
+<div class="v">${v}</div></div>`;
+root.innerHTML =
+  `<div class="grid">` +
+  stat('windows finalized', DATA.windows) +
+  stat('note pool', DATA.pool_notes) +
+  stat('nullifiers', DATA.nullifiers) +
+  stat('exits folded', DATA.exits_folded) +
+  stat('exits challenged', DATA.exits_challenged) +
+  stat('refuge notes', DATA.refuge_notes) +
+  stat('treasury (QUA)', DATA.treasury.toLocaleString()) +
+  stat('operator vault', DATA.vault) +
+  stat('faucet dripped', DATA.faucet_drips) +
+  stat('node consensus',
+    `<span class="badge ${DATA.consistency ? 'ok' : 'bad'}">` +
+    `${DATA.consistency ? 'all nodes agree' : 'DIVERGED'}</span>`) +
+  `</div>
+  <h2>nodes</h2>
+  <table><tr><th>node</th><th>role</th><th>window</th><th>finalized</th>
+  <th>alerts</th><th>refuge</th></tr>` +
+  DATA.nodes.map(n => `<tr><td class="mono">${n.name}</td><td>${n.role}</td>
+  <td>${n.window}</td><td>${n.finalized}</td><td>${n.alerts}</td>
+  <td>${n.refuge}</td></tr>`).join('') + `</table>
+  <h2>certificate chain (anchored roots per window)</h2>
+  <table><tr><th>window</th><th>pool root</th><th>null chain root</th>
+  <th>nullifier SMT root</th></tr>` +
+  DATA.cert_chain.map(c => `<tr><td>${c.window}</td>
+  <td class="mono">${c.pool_root}…</td><td class="mono">${c.chain_root}…</td>
+  <td class="mono">${c.smt_root}…</td></tr>`).join('') + `</table>` +
+  (Object.keys(DATA.alerts).length ?
+    `<h2>alerts</h2><table><tr><th>node</th><th>event</th></tr>` +
+    Object.entries(DATA.alerts).flatMap(([n, list]) =>
+      list.map(a => `<tr><td class="mono">${n}</td><td>${a}</td></tr>`)
+    ).join('') + `</table>` : ``);
+</script></body></html>

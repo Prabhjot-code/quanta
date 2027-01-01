@@ -1,0 +1,82 @@
+Quanta devnet-0 — multi-node testnet (trusted-operator mode, independent verification)
+
+==============================================================================
+  0 · BOOT — nodes come up on the simulated P2P fabric
+==============================================================================
+  l1-alpha    full node · L2 sync (challenger role)
+  l1-beta     full node · verifier
+  l1-gamma    full node · verifier
+  sequencer   aggregation operator (SLH-lite STATELESS key)
+  faucet      mirror-funded with 100,000 QUA, cap 150/wallet
+  wallets     alice, bob, carol, eve — scan WINDOW_DATA only
+  no direct calls between tiers: 9 nodes, everything is messages
+
+==============================================================================
+  1 · FAUCET — confidential drips over the network
+==============================================================================
+  window 1 sealed: 4 mints accepted (cert 6,467 B)
+  consistency: ✓ all nodes agree — window 1, pool root e3aaad8fc52f…
+  treasury on every node: 20,900,000 QUA (faucet bootstrap debited)
+  balances: {'alice': 100, 'bob': 60, 'carol': 50, 'eve': 45} (learned only by decrypting WINDOW_DATA)
+
+==============================================================================
+  2 · PRIVATE PAYMENT — over the wire, ring-anonymous
+==============================================================================
+  window 2 sealed: 1 spend accepted (3 ms batched verify at sequencer)
+  alice=68 bob=90 (bob discovered his note by scanning the broadcast)
+  consistency: ✓
+
+==============================================================================
+  3 · FRAUDULENT EXIT — challenged by an INDEPENDENT node
+==============================================================================
+  eve spends her note on L2 … and files an exit intent for the
+  SAME note (intent itself verifies — catching it is the game):
+  l1-alpha — an independent sync node that rebuilt the nullifier
+  SMT purely from broadcast tx data — challenges with a MEMBERSHIP
+  PROOF against the anchored root (gossiped; every node verifies):
+    intent voided: ✓ — every node's challenged_log: [1, 1, 1]
+  next window folds nothing: refuge pools = [0, 0, 0]
+
+==============================================================================
+  4 · LEGITIMATE EXIT — folded on every node
+==============================================================================
+  carol exits her 50-QUA note using ONLY broadcast data:
+    witness from her own synced note tree + range proof + nullifier-binding proof
+  window 5 folds the surviving intent → refuge pools = [1, 1, 1]
+  audits: [True, True, True] (every node recomputes the exit log)
+
+==============================================================================
+  5 · ROGUE CERTIFICATE — rejected by every node
+==============================================================================
+  rogue injects a correctly-chained, correctly-numbered cert —
+    signature is NOT the real operator's:
+    ✓ rejected by all 3 nodes (3 alerts logged), state unchanged: True
+
+==============================================================================
+  6 · PARTITION — lag, heal, gossip catch-up
+==============================================================================
+  l1-gamma partitioned off; window 6 sealed behind the split:
+    gamma window=5, others=6 → consistency False
+  healed + one gossip re-announce → gamma window=6 → consistency ✓
+
+==============================================================================
+  7 · SNAPSHOT / RESTORE — ops rehearsal for restarts
+==============================================================================
+  snapshot written: 750,506 B (/tmp/devnet0.bin)
+  restored into a fresh process view: window=6, balances carried: {'alice': 68, 'bob': 100, 'carol': 10, 'eve': 25}
+  chain CONTINUES after restore: window 7, consistency ✓
+
+==============================================================================
+  8 · FINAL STATE — what the testnet proved
+==============================================================================
+  windows finalized      : 7
+  L2 note pool           : 12 commitments (5 nullifiers)
+  treasury / vault       : 20,900,000 / 2 QUA
+  exits folded/challenged: 1 / 1
+  node consensus         : ✓ every node, every root
+  network stats          : {'tick': 3, 'delivered': 41, 'dropped': 0, 'inflight': 0, 'nodes': 9, 'partitioned': False}
+  explorer artifact      : explorer.html (5,309 B, static self-contained)
+
+==============================================================================
+  devnet-0 complete — trusted-operator testnet; BFT consensus + real transports are the mainnet gates (DESIGN.md §24).
+==============================================================================

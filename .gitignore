@@ -1,0 +1,11 @@
+# session/tooling artifacts — never publish
+download/
+upload
+upload/
+__pycache__/
+*.pyc
+*.bundle
+
+# local scratch
+*.swp
+.DS_Store

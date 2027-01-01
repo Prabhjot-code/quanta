@@ -1,0 +1,90 @@
+Quanta — aggregation tier: N private transactions → 1 certificate
+
+==============================================================================
+  0 · TWO-TIER SETUP
+==============================================================================
+  operator key     c419a4221887fe7742d4295b…  (SLH-lite root — STATELESS)
+  treasury         founder, 21,000,000 QUA transparent
+  wallets submit to the L2 queue — nothing is verified at submit
+
+==============================================================================
+  1 · DEPOSIT + MINT WINDOW
+==============================================================================
+  founder deposits 6,000 QUA (signed, mirrored on L2)
+  mints 135 confidential notes (alice 130×20, bob 2×25, carol 3×25)
+  window 1 sealed: 1 tx accepted, 6,467 B certificate
+  L1 finalize: 0.5 ms (one XMSS verify + root checks — O(1))
+  alice=2600 bob=50 carol=75
+  note pool: 135 commitments; tree root anchored on L1
+
+==============================================================================
+  2 · SCALING WINDOWS — N private spends per window
+==============================================================================
+  alice pays bob 18 QUA (fee 2) N times; each ring hides her input
+  among 5 decoys from the pool.
+
+     N  naive-L1 verify  batched verify  speedup  L1 finalize  amortized
+  --------------------------------------------------------------------------
+     5           146 ms          9.8 ms     1.7x       0.5 ms       266x
+    25           709 ms         48.6 ms     1.8x       0.5 ms      1438x
+   100          2816 ms        200.7 ms     1.7x       0.6 ms      4905x
+  (naive-L1 = what every full node would pay synchronously without
+   the aggregation tier; L1 finalize is what it actually pays)
+
+==============================================================================
+  3 · WHAT L1 STORES PER WINDOW
+==============================================================================
+  certificate only   : 6,467 B  (O(1) — roots + sig)
+  full tx data (DA)  : 1,620,500 B for 100 tx (16,205 B/tx)
+  proofs+payloads still need data availability (blob market);
+  the certificate is the only thing every node must VERIFY
+
+==============================================================================
+  4 · EXIT HATCH — non-cooperative, with audit log
+==============================================================================
+  Two-phase exits: intent → one-window challenge period → fold.
+  Absorption is FORCED by the certificate chaining rule — the
+  operator reads public L1 data and folds the same set, or its
+  certificates are simply invalid. No cooperation anywhere.
+
+  fraud: spend on L2, then exit the same note → intent challenged by ANY party via SMT membership proof (voided), no refuge entry
+  carol files exit intents for her two remaining 25-QUA notes:
+    intent: witness + range proof + nullifier-binding proof → pending
+    intent: witness + range proof + nullifier-binding proof → pending
+  L1 folded 2 exit nullifiers into the anchored root
+    → refuge pool: 2 notes
+  enforcement: certificate sealed WITHOUT absorbing exits
+    → ✓ rejected by L1: state-before mismatch: stale or forked cert (did the operator absorb folded exits?)
+  operator reads the public log, absorbs, re-seals → accepted
+  re-spend of an exited note on L2 → ✓ rejected: double spend inside window
+  carol spends an exited note on L1 refuge → dave=20 QUA
+  audit log recompute: ok=True — 9 windows, 2 exits folded, 1 challenged
+
+==============================================================================
+  5 · ATTACK ATTEMPTS
+==============================================================================
+  (a) replay: settle the same certificate twice
+    ✓ rejected: bad window index 10
+  (b) forged certificate from a fake operator
+    ✓ rejected: operator signature invalid
+  (c) tampered spend submitted inside a window
+    window accepted 1 of 2 (tampered tx dropped in the crypto phase)
+
+==============================================================================
+  6 · FINAL LEDGER STATE
+==============================================================================
+  windows finalized      : 10
+  anchored pool root     : 1632b38bb1bb50b1…
+  treasury balance       : 20,994,000 QUA
+  operator fee vault     : 264 QUA
+  refuge notes           : 2 (2 exits folded, 1 challenged)
+  exit audit             : ok=True (3 intents ever filed)
+  avg finalize time      : 0.5 ms per window
+  L2 note pool           : 269 commitments (134 nullifiers)
+
+  L1 verified 10 windows covering 269 note commitments with ONE signature
+  and two roots per window — constant, whatever N grows to.
+
+==============================================================================
+  Quanta aggregation demo complete — toy parameters, see DESIGN.md Part II.
+==============================================================================

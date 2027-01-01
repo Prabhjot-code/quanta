@@ -1,0 +1,71 @@
+Quanta — the confidential DEX leg (v0.10 demo)
+
+==============================================================================
+  0 · GENESIS — one node, two assets, one pool
+==============================================================================
+  assets            QUA (asset-1) and ALPH (asset-2)
+  supply            50,000 transparent QUA → funder; ALPH is
+                    faucet-minted (devnet semantics — DESIGN §26.1)
+  pool              200 QUA ‖ 200 ALPH in ONE rolling note,
+                    minted on-chain (commitment in the note pool)
+
+==============================================================================
+  1 · FUND — MINT2 to the swappers
+==============================================================================
+  alice             100 QUA   (one note, amounts hidden)
+  bob               60 ALPH   (one note, amounts hidden)
+  chain sees        2 commitments + range2 proofs — no amounts
+
+==============================================================================
+  2 · SWAP — alice trades QUA → ALPH against the pool
+==============================================================================
+  quote (private    40 QUA buys 32 ALPH (constant product, 0.3% fee)
+  reserves)         — computed on the pool's PRIVATE book)
+  alice after       60 QUA ‖ 32 ALPH
+  pool after        240 QUA ‖ 168 ALPH (reserves never published)
+  nullifiers        2 spent (user note + pool's old note)
+
+==============================================================================
+  3 · REVERSE SWAP — bob trades ALPH → QUA through the same note
+==============================================================================
+  quote             20 ALPH buys 24 QUA
+  bob after         40 ALPH ‖ 24 QUA
+  pool after        216 QUA ‖ 188 ALPH
+  rolling note      swap 2's pool input == swap 1's pool output:
+                    True
+
+==============================================================================
+  4 · THE CHAIN'S VIEW — what the ledger actually saw
+==============================================================================
+  tx type           SWAP  (2 named input commitments,
+                    3 output commitments, fee 0)
+  the ledger saw    NO amounts, NO reserves, NO price — only
+                    commitments, nullifiers, and zero-knowledge
+                    proofs that both asset flows conserve
+  conservation      QUA:  200 minted + 100 minted = 300 held  ·  ALPH: 200 + 60 = 260  ✓
+
+==============================================================================
+  5 · ATTACK ATTEMPTS — all rejected by validation
+==============================================================================
+  (built FRESH via submit=False so rejections come from the
+   proof under attack, not from nullifier freshness)
+  (a) non-conserving swap: tamper an output commitment (+5)
+    ✓ rejected: swap conservation proof failed
+  (b) double spend: replay alice's swap verbatim
+    ✓ rejected: double spend: nullifier already seen
+  (c) forged nullifiers: both nullifiers faked (+999)
+    ✓ rejected: swap conservation proof failed
+  (d) corrupted binding proof: one z-element tampered (+7)
+    ✓ rejected: swap nullifier-binding proof failed
+
+==============================================================================
+  6 · STATE — after all swaps and attacks
+==============================================================================
+  ledger            9 notes in the pool · 4 nullifiers spent · 2 block
+  pool book         0 QUA ‖ 0 ALPH  (private, ONE rolling note)
+  honest gap        NO on-chain price check (DESIGN §26.2): the
+                    chain proves conservation, not fairness —
+                    a malicious operator quoting badly is a
+                    fairness bug, not a solvency one
+
+  Educational prototype — do not secure value with this code.
