@@ -11,7 +11,7 @@ Quanta — proof-of-work on the demo chain (v0.11 demo)
 ==============================================================================
   1 · MINE — coinbase is earned, not signed
 ==============================================================================
-  block 1            229 nonces tried, hash 0021f540568d9556… (8 zero bits)
+  block 1            222 nonces tried, hash 006b1d4aff55c71c… (8 zero bits)
   verification      one hash: any verifier checks the header
                      in O(1) — no signature, no trust
   coinbase          +50 QUA → miner's transparent account (now 50)

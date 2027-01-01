@@ -15,7 +15,7 @@ Quanta devnet-0 — multi-node testnet (trusted-operator mode, independent verif
   1 · FAUCET — confidential drips over the network
 ==============================================================================
   window 1 sealed: 4 mints accepted (cert 6,467 B)
-  consistency: ✓ all nodes agree — window 1, pool root b64de20a17d1…
+  consistency: ✓ all nodes agree — window 1, pool root e84a06e461bd…
   treasury on every node: 20,900,000 QUA (faucet bootstrap debited)
   balances: {'alice': 100, 'bob': 60, 'carol': 50, 'eve': 45} (learned only by decrypting WINDOW_DATA)
 
@@ -62,7 +62,7 @@ Quanta devnet-0 — multi-node testnet (trusted-operator mode, independent verif
 ==============================================================================
   7 · SNAPSHOT / RESTORE — ops rehearsal for restarts
 ==============================================================================
-  snapshot written: 750,392 B (/tmp/devnet0.bin)
+  snapshot written: 750,676 B (/tmp/devnet0.bin)
   restored into a fresh process view: window=6, balances carried: {'alice': 68, 'bob': 100, 'carol': 10, 'eve': 25}
   chain CONTINUES after restore: window 7, consistency ✓
 
