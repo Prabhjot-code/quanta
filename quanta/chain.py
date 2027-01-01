@@ -8,7 +8,10 @@ State:
   * the nullifier set (double-spend protection that does not reveal which
     note was spent — and is now cryptographically BOUND to the spent note
     by the combined spend statement),
-  * blocks: hash-linked lists of validated transactions.
+  * blocks: hash-linked lists of validated transactions, each sealed
+    with proof-of-work (§27): the header hash must meet the current
+    difficulty under the active backend, difficulty retargets toward a
+    target block time, and coinbase (subsidy + fees) pays the miner.
 
 Every transaction is validated end to end before inclusion: signatures,
 range proofs, the combined balance+nullifier-binding sigma proof,
@@ -16,11 +19,14 @@ nullifier freshness, VM script execution, and XMSS one-time-leaf freshness.
 """
 from __future__ import annotations
 
+import time
+
 from .hashing import shake, encode
 from .lattice import (
     verify_or, verify_range, verify_range2, M_bind, M_comb, KDIM,
     MAX_FEE, MAX_VALUE,
 )
+from . import pow as POW
 from . import tx as TX
 from . import vm as VM
 from . import sig as xsig
@@ -29,13 +35,19 @@ GENESIS_MSG = b"quanta-genesis"
 
 
 class Ledger:
-    def __init__(self, genesis_account: bytes, supply: int):
+    def __init__(self, genesis_account: bytes, supply: int,
+                 target_block_secs: float = POW.TARGET_BLOCK_SECS,
+                 difficulty: int = POW.DEFAULT_DIFFICULTY):
         self.balances = {genesis_account: supply}
         self.genesis_account = genesis_account
+        self.difficulty = difficulty    # starting difficulty (§27 retargets)
         self.pool = {}                 # encode(cm) -> {"script_hash", "tag"}
         self.nullifiers = set()        # encode(nf) values
         self.used_sig_leaves = set()   # (root, leaf) — XMSS one-time enforcement
         self.fees_collected = 0
+        self.fees_swept = 0            # fees paid to miners so far (§27)
+        self.mined_total = 0            # coinbase issued so far (capped, §27)
+        self.target_block_secs = target_block_secs
         self.subscribers = []           # wallets that scan every tx
         self.pending = []
         self.blocks = []
@@ -57,17 +69,112 @@ class Ledger:
             w.scan(tx)
         return tx
 
-    def seal_block(self) -> dict:
+    def seal_block(self, miner=None) -> dict:
+        """Deprecated alias kept for one release: mines with default
+        difficulty semantics of the old (pre-PoW) chain.  Use
+        mine_block(miner)."""
+        return self.mine_block(miner if miner is not None
+                                else self.genesis_account)
+
+    # ------------------------------------------------------------- mining
+
+    def _txids_of(self, txs) -> list:
+        return [shake(b"TX-ID", encode(TX.core(t)), outlen=8) for t in txs]
+
+    def _expected_difficulty(self) -> int:
+        if not self.blocks:
+            return self.difficulty
+        return POW.next_difficulty(self.blocks,
+                                    target_secs=self.target_block_secs)
+
+    def mine_block(self, miner: bytes, ts: int | None = None,
+                   start_nonce: int = 0, verbose=None) -> dict:
+        """Mine the next block over the pending transactions (PoW, §27):
+        search a nonce until the header hash meets the current
+        difficulty, then append and pay coinbase (subsidy + collected
+        fees) to `miner`'s transparent account."""
         prev = self.blocks[-1]["hash"] if self.blocks else b"\x00" * 32
-        txids = [shake(b"TX-ID", encode(TX.core(t)), outlen=8) for t in self.pending]
+        txs = list(self.pending)
+        txids = self._txids_of(txs)
+        difficulty = self._expected_difficulty()
+        ts = int(ts if ts is not None else time.time())
+        nonce, digest, tries = POW.mine(prev, len(self.blocks) + 1, ts,
+                                         miner, txids, difficulty,
+                                         start_nonce=start_nonce)
         block = {
             "height": len(self.blocks) + 1,
             "prev": prev,
+            "txs": txs,
             "txids": txids,
-            "hash": shake(b"BLOCK", prev, b"".join(txids), outlen=32),
+            "miner": miner,
+            "ts": ts,
+            "nonce": nonce,
+            "difficulty": difficulty,
+            "tries": tries,
+            "hash": digest,
         }
+        self._append_block(block)
+        if verbose:
+            verbose(block)
+        return block
+
+    def receive_block(self, block) -> dict:
+        """Accept a block mined elsewhere (peer/demo path).  Validates
+        everything a PoW verifier must: exact height + prev linkage, the
+        block's difficulty matches the chain's expected retarget, the
+        header hash actually meets that difficulty, txids commit to
+        the claimed transactions, no duplicates, timestamps sane, a
+        well-formed miner account — then appends (coinbase pays the
+        BLOCK's miner).  Demo semantics (§27): every tx in the block
+        must already be in this node's pending set, matched by txid
+        content — the demo chain has no transaction relay, no fork
+        choice, no reorg."""
+        height = block["height"]
+        if height != len(self.blocks) + 1:
+            raise ValueError("block does not extend this chain")
+        if block["prev"] != (self.blocks[-1]["hash"] if self.blocks
+                             else b"\x00" * 32):
+            raise ValueError("block prev-hash mismatch")
+        difficulty = self._expected_difficulty()
+        if block["difficulty"] != difficulty:
+            raise ValueError(f"difficulty {block['difficulty']} != expected "
+                            f"{difficulty}")
+        digest = POW.pow_hash(block["prev"], height, block["ts"],
+                              block["miner"], block["txids"],
+                              block["nonce"])
+        if not POW.meets(digest, difficulty):
+            raise ValueError("insufficient proof of work")
+        if block["txids"] != self._txids_of(block["txs"]):
+            raise ValueError("txids do not commit to the block's txs")
+        if len(set(block["txids"])) != len(block["txids"]):
+            raise ValueError("duplicate transaction in block")
+        pending_ids = set(self._txids_of(self.pending))
+        for tid in block["txids"]:
+            if tid not in pending_ids:
+                raise ValueError("block carries a transaction this node "
+                                 "does not have pending (no tx relay, §27)")
+        last_ts = self.blocks[-1]["ts"] if self.blocks else 0
+        if not (last_ts - 2 <= block["ts"] <= int(time.time()) + 3600):
+            raise ValueError("block timestamp outside sane window")
+        if not isinstance(block["miner"], bytes) or len(block["miner"]) != 32:
+            raise ValueError("bad miner account")
+        self._append_block(block)
+        return block
+
+    def _append_block(self, block) -> dict:
+        """Append + coinbase: subsidy(height) + accumulated fees to the
+        block's miner.  Fees were proven in spends (input − outputs −
+        fee ≡ 0), so paying them to the miner is value-consistent."""
+        reward = POW.subsidy(block["height"]) + self.fees_collected
+        self.balances[block["miner"]] = \
+            self.balances.get(block["miner"], 0) + reward
+        self.mined_total += POW.subsidy(block["height"])
+        self.fees_swept += self.fees_collected
+        self.fees_collected = 0
+        gone = set(block["txids"])
+        self.pending = [t for t in self.pending
+                        if self._txids_of([t])[0] not in gone]
         self.blocks.append(block)
-        self.pending = []
         return block
 
     # ------------------------------------------------------------ validation

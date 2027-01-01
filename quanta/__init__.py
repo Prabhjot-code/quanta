@@ -45,10 +45,18 @@ Pure-Python, stdlib-only demonstration chain with:
     MINT2 faucet-minted second asset, and a confidential constant-product
     swap pool whose single rolling note carries both reserves — swaps
     prove one two-asset conservation equation + per-input nullifier
-    binding + two-asset ranges, and the chain never sees an amount.
+    binding + two-asset ranges, and the chain never sees an amount,
+  * v0.11 proof-of-work (§27): mined block headers (difficulty =
+    leading zero bits under the active hash backend), retargeting
+    toward a target block time, coinbase subsidy (halving schedule,
+    capped 9,700) plus swept fees to the miner, header-first
+    validation of received blocks (no-work / wrong-parent / txid-
+    tampered / replayed / difficulty-lying blocks rejected), and a
+    one-command demo miner (python3 -m quanta.miner).  Single-chain
+    demo — no fork choice or reorg, by design.
 
 TOY DIMENSIONS — see DESIGN.md §9 before drawing any conclusion from
 this code.
 """
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"

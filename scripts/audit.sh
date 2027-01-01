@@ -10,7 +10,7 @@ fail=0
 step() { printf '\n== %s ==\n' "$1"; }
 
 step "Test suites"
-for suite in test_quanta test_aggregation test_profiles test_testnet test_ct test_da test_dex test_audit; do
+for suite in test_quanta test_aggregation test_profiles test_testnet test_ct test_da test_dex test_pow test_audit; do
     if timeout 600 python3 -m unittest "$suite" > "/tmp/${suite}.out" 2>&1; then
         printf '%-18s OK   (%s tests)\n' "$suite" \
             "$(grep -o 'Ran [0-9]* test' "/tmp/${suite}.out" | tail -1 | cut -d' ' -f2)"
@@ -22,7 +22,7 @@ for suite in test_quanta test_aggregation test_profiles test_testnet test_ct tes
 done
 
 step "Demos"
-for demo in demo demo2 demo3 demo4; do
+for demo in demo demo2 demo3 demo4 demo5; do
     if timeout 600 python3 "$demo.py" > "${demo}_output.txt" 2>&1; then
         printf '%-8s OK\n' "$demo"
     else
@@ -49,6 +49,9 @@ check demo3_output.txt "every node, every root"       "node consensus (devnet)"
 check demo3_output.txt "rejected by all 3 nodes"      "rogue cert rejected (devnet)"
 check demo4_output.txt "swap conservation proof failed" "non-conserving swap rejected (DEX)"
 check demo4_output.txt "nullifier-binding proof failed" "corrupted binding proof rejected (DEX)"
+check demo5_output.txt "insufficient proof of work" "no-work block rejected (PoW)"
+check demo5_output.txt "difficulty 6 != expected 10"  "difficulty lie rejected (PoW)"
+check demo5_output.txt "block prev-hash mismatch"     "wrong-parent block rejected (PoW)"
 
 step "Summary"
 if [ "$fail" -eq 0 ]; then

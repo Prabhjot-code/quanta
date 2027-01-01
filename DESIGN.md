@@ -1,6 +1,6 @@
 # Quanta — a post-quantum private smart-contract coin
 
-**Design document for the reference prototype** · v0.10.0 · December 2026
+**Design document for the reference prototype** · v0.11.0 · December 2026
 
 *Part I* (§1–§12) is the base protocol: PQ signatures, private notes,
 smart-contract scripts, all validated by a single ledger.
@@ -901,5 +901,74 @@ The tamper tests deliberately build FRESH transactions (`submit=False`):
 replaying an already-accepted tx would be rejected by nullifier
 freshness before the proof under test ever ran — a rejection for the
 wrong reason is a false pass.
+
+## 27. Proof-of-work (v0.11)
+
+### 27.1 Design
+
+Every block header commits, under the **active hash backend** (SHAKE256
+default; `QUANTA_HASH=blake3` switches the PoW family — Alephium's), to:
+
+    H(b"POW", prev, height, timestamp, miner, txids, nonce)
+
+and must have ≥ `difficulty` leading zero bits.  Difficulty starts at
+1 (configurable per chain), retargets every 16 blocks toward a target
+block time (default 2s) by the log2 of the speed error, clamped to
+±2 bits per window and [1, 20] overall — a simplified Bitcoin EMA
+stand-in, documented as such.  Work is exponential in bits, so the
+correction is in bits, not factors.
+
+**Coinbase.**  The block's miner (transparent XMSS account named in
+the header) receives subsidy(height) + every fee swept since the last
+block.  Subsidy: 50 QUA halving every 100 blocks, floored — the whole
+series sums to **exactly 9,700 QUA** (the ideal geometric series says
+10,000; integer flooring eats the last 300; the test pins the real
+number).  The 21M genesis is a **documented pre-mine**.  Fees are
+value-consistent: spends prove `input − outputs − fee ≡ 0`, so the fee
+value is destroyed on the private side and re-issued to the miner on
+the transparent side.
+
+**Receiving blocks.**  `Ledger.receive_block` validates header-first:
+exact height and prev-hash linkage, declared difficulty must equal the
+chain's expected retarget, ONE hash recomputation proves the work,
+txids must recommit to the block's transactions, no duplicates, every
+tx must be one this node already holds pending (txid content-matched —
+the demo has no transaction relay), timestamps sane (≥ last block − 2s,
+≤ now + 1h), miner a well-formed account.  Only then does coinbase
+pay **the block's** miner.
+
+**The pipeline.**  `python3 -m quanta.miner` mines a fresh chain,
+shows live stats, retargeting, and the PoW→privacy flow (coinbase
+→ confidential notes).  Only public data is hashed — no
+secret-dependent timing anywhere in the PoW path (§9.7 triage: N/A).
+
+### 27.2 What it is NOT (the honest list)
+
+1. **Not a consensus protocol.**  Single linear chain, no fork choice,
+   no reorgs, no block relay between nodes, no timestamping authority.
+   A real deployment is the mainnet-gate item (§24) — PoW vs BFT is
+   a decision we deliberately do not smuggle in through a demo.
+2. **Miner-controlled timestamps.**  The retargeter reads miner-set
+   timestamps; a patient miner can lie to steer difficulty (classic
+   difficulty-manipulation games).  Demo-scale, documented, unmitigated.
+3. **Single-miner economics.**  The demo chain's coinbase accrues to
+   whoever runs the miner; there is no difficulty market, no mining
+   pools, no energy reality — the environmental cost of real PoW is a
+   design-level tradeoff we flag rather than hide.
+4. **Hashrate ceiling.**  MAX_DIFFICULTY 20 (~1M hashes/block in pure
+   Python) bounds the demo; the cap is a performance rail, not a
+   security parameter.
+
+### 27.3 Evidence
+
+`test_pow.py` (28 tests): leading-zero-bits and meets; deterministic
+mining (KAT-pinned) and header-field commitment; subsidy halvings and
+the exact 9,700 cap; chain work; retarget up/down/clamps/short-history;
+mining integration (linkage, flat difficulty below the window, txid
+commitment, fees-to-miner); and the receive-block attack surface
+(tampered nonce → no-work, wrong difficulty, bad prev, stale height,
+txid tamper, unknown tx, future timestamp, bad miner, replay, and the
+BLAKE3 backend).  `demo5.py` runs the full story with five rejected
+header attacks; the transcripts are checked by `scripts/audit.sh`.
 
 — End of design document.

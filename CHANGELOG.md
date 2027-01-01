@@ -4,6 +4,24 @@ Format: one entry per version, honest about what each one closed and
 what it did not. Dates are December 2026. Detail lives in DESIGN.md
 (§9 limitation status, §21 aggregation tier, §26 DEX).
 
+## v0.11.0 — proof-of-work
+
+- **PoW blocks**: every block header (prev · height · timestamp ·
+  miner · txids · nonce) must hash under the active backend with ≥
+  `difficulty` leading zero bits; difficulty retargets every 16 blocks
+  toward a 2s target (±2 bits/window, clamped [1, 20]).
+- **Coinbase**: 50 QUA halving every 100 blocks, floored series capped
+  at exactly 9,700 (test-pinned); block fees swept to the miner; the
+  21M genesis is a documented pre-mine.
+- **`receive_block`** validates peer blocks header-first: linkage,
+  expected difficulty, one-hash work check, txid commitment, duplicate
+  and unknown-tx rejection, timestamp sanity, miner shape.
+- **`python3 -m quanta.miner`** — one-command demo miner; **demo5.py**
+  with live retargeting and 5 rejected header attacks; `test_pow.py`
+  (28 tests) + two pinned PoW KATs.
+- Honest scope (§27): single-chain demo — no fork choice, reorg, block
+  relay, or timestamping authority; consensus stays a mainnet-gate item.
+
 ## v0.10.0 — the confidential DEX leg
 
 - **Two-asset notes**: `commit2(v1,v2,r) = A·r + v1·G + v2·G2` with a

@@ -137,7 +137,7 @@ def main():
         print(f"    ✓ rejected: {e}")
 
     # ---------------------------------------------------------------- close
-    ledger.seal_block()
+    ledger.mine_block(funder.base.sig.pub)
     banner("6 · STATE — after all swaps and attacks")
     print(f"  ledger            {len(ledger.pool)} notes in the pool ·"
           f" {len(ledger.nullifiers)} nullifiers spent ·"

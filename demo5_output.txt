@@ -1,0 +1,62 @@
+Quanta — proof-of-work on the demo chain (v0.11 demo)
+
+==============================================================================
+  0 · GENESIS — one chain, one miner, real work
+==============================================================================
+  work target        8 leading zero bits in the block-header hash
+                     (SHAKE256; QUANTA_HASH=blake3 switches the
+                     PoW family — Alephium's)
+  subsidy            50 QUA halving every 100 blocks; lifetime cap 9,700 (21M genesis = pre-mine, honest)
+
+==============================================================================
+  1 · MINE — coinbase is earned, not signed
+==============================================================================
+  block 1            222 nonces tried, hash 006b1d4aff55c71c… (8 zero bits)
+  verification      one hash: any verifier checks the header
+                     in O(1) — no signature, no trust
+  coinbase          +50 QUA → miner's transparent account (now 50)
+
+==============================================================================
+  2 · FEES — the block's fees are paid to its miner
+==============================================================================
+  alice spends 10 confidentially (fee 2, amounts hidden)
+  block 2 reward    50 subsidy + 2 fees (swept into coinbase) → miner balance 102 QUA
+
+==============================================================================
+  3 · RETARGET — mining faster than target makes it harder
+==============================================================================
+  mining 16 more blocks instantly…
+  difficulty now     8 → 10 bits (2^10 hashes/block — the feedback loop Bitcoin uses)
+  chain work         6,144 (what a fork choice would compare — not implemented, §27)
+
+==============================================================================
+  4 · THE PIPELINE — coinbase → confidential notes
+==============================================================================
+  miner mints 20    transparent coinbase → confidential note (range proof, no amount on chain)
+  private balance   10 → 30 QUA — PoW pays, privacy keeps
+
+==============================================================================
+  5 · ATTACK ATTEMPTS — all rejected by header validation
+==============================================================================
+  (a) no-work block: tamper the nonce (hash breaks)
+    ✓ rejected: insufficient proof of work
+  (b) wrong prev: mine a block off a fake parent
+    ✓ rejected: block prev-hash mismatch
+  (c) txid tamper: claim transactions the block doesn't carry
+    ✓ rejected: txids do not commit to the block's txs
+  (d) replay: submit a valid block twice
+    ✓ rejected: block does not extend this chain
+  (e) difficulty lie: declare 6 bits of work, expected 10
+    ✓ rejected: difficulty 6 != expected 10
+
+==============================================================================
+  6 · STATE — after mining and attacks
+==============================================================================
+  main chain         20 blocks · difficulty 10 · work 8,192
+  miner earned       1,000 QUA coinbase (cap 9,700) · fees swept every block
+  honest gap         no fork choice, no reorg, no relay — this
+                     is a single-chain demo, NOT a consensus
+                     protocol (DESIGN.md §27).  Real consensus
+                     is a mainnet-gate item (§24), on purpose.
+
+  Educational prototype — do not secure value with this code.
