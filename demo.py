@@ -57,7 +57,7 @@ def main():
         (dave.address(), 45),
         (founder.address(), 100),
     ])
-    ledger.seal_block()
+    ledger.mine_block(founder.sig.pub)
     print(f"  network view: {ledger.describe(mint)}")
     print(f"  private view : alice={alice.balance()} bob={bob.balance()} "
           f"carol={carol.balance()} dave={dave.balance()} founder={founder.balance()}")
@@ -74,7 +74,7 @@ def main():
           "  recipient is revealed; authorization *is* the proof, so nothing\n"
           "  links Alice's identity to the payment.")
     spend = alice.send_private(ledger, bob.address(), 30, fee=2)
-    ledger.seal_block()
+    ledger.mine_block(founder.sig.pub)
     print(f"  network view: {ledger.describe(spend)}")
     print(f"  ring members : {[shake(b'CM-ID', encode(C)).hex()[:8] for C in spend['ring']]}")
     print(f"  private view : alice={alice.balance()} bob={bob.balance()} "
@@ -98,7 +98,7 @@ def main():
     except ValueError as e:
         print(f"    ✓ rejected: {e}")
     tx = carol.redeem_script_note(ledger, nkey, hashlock, [preimage], 25)
-    ledger.seal_block()
+    ledger.mine_block(founder.sig.pub)
     print(f"  carol redeems with the true preimage → network view: {ledger.describe(tx)}")
     print(f"  carol balance: {carol.balance()} QUA")
 
@@ -118,9 +118,9 @@ def main():
         print("    ✗ ACCEPTED (BUG!)")
     except ValueError as e:
         print(f"    ✓ rejected: {e}")
-    ledger.seal_block()  # height → 4
+    ledger.mine_block(founder.sig.pub)  # height → 4
     tx = dave.redeem_script_note(ledger, nkey, tl, [], 20)
-    ledger.seal_block()
+    ledger.mine_block(founder.sig.pub)
     print(f"  at height 4 the script HEIGHT≥4 passes → dave={dave.balance()} QUA")
     print(f"  network view: {ledger.describe(tx)}")
 
@@ -143,7 +143,7 @@ def main():
     TX.prove_script_spend(tx, note["r"], note["k"], note["w"], [secret["r"]])
     ledger.submit(tx)
     alice.notes.pop(nkey, None)
-    ledger.seal_block()
+    ledger.mine_block(founder.sig.pub)
     print(f"  redeemed → alice={alice.balance()} QUA (168 change + 20 multisig)")
     print(f"  network view: {ledger.describe(tx)}")
 
@@ -200,9 +200,12 @@ def main():
           f"dave={dave.balance()} founder={founder.balance()}")
     total_private = sum(w.balance() for w in wallets)
     total_minted = 455 + 25 + 20 + 20          # all founder mints in this demo
-    expect = total_minted - ledger.fees_collected
+    # fees are destroyed from the private pool and swept to the miner's
+    # transparent account at each mined block (§27) — the honest ledger
+    expect = total_minted - ledger.fees_swept
     print(f"  conservation      : Σ private balances = {total_private} "
-          f"vs {total_minted} minted − fees = {expect}  ✓" if total_private == expect
+          f"vs {total_minted} minted − {ledger.fees_swept} swept fees = {expect}  ✓"
+          if total_private == expect
           else f"  conservation      : MISMATCH {total_private} != {expect}")
     print(f"\n{LINE}\n  Quanta demo complete — toy parameters, see DESIGN.md §9.\n{LINE}")
 

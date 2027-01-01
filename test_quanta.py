@@ -425,7 +425,7 @@ class TestChain(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.bob.redeem_script_note(self.ledger, b_key2, htlc2, [b"\x00"], 40)
         for _ in range(4):
-            self.ledger.seal_block()                  # advance past tl2
+            self.ledger.mine_block(self.founder.sig.pub)   # advance past tl2
         self.bob.redeem_script_note(self.ledger, b_key2, htlc2, [b"\x00"], 40)
         self.alice.redeem_script_note(self.ledger, a_key2, htlc2, [b"\x00"], 20)
         self.assertEqual(self.alice.balance(), a0 + 20)
@@ -468,9 +468,12 @@ class TestChain(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.carol.redeem_script_note(self.ledger, nkey, tl, [], 10)
 
-        # seal blocks to advance height past 99
-        for _ in range(100):
-            self.ledger.seal_block()
+        # mine blocks at the target pace (deterministic timestamps) to
+        # advance height past 99 — mining 100 blocks in real ~0s would
+        # retarget difficulty upward and slow the suite down
+        base = 1_700_000_000
+        for i in range(100):
+            self.ledger.mine_block(self.founder.sig.pub, ts=base + 3 * i)
         self.carol.redeem_script_note(self.ledger, nkey, tl, [], 10)
         self.assertEqual(self.carol.balance(), 85)
 

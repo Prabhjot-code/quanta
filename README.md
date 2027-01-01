@@ -54,6 +54,16 @@ in two tiers:
 - **Gamma-family decoys** — ring decoys follow a parameterized
   spend-age gamma (plausible parameters, not fitted — no real chain
   data exists in a demo).
+- **Proof-of-work (v0.11)** — every block header is mined: the hash of
+  (prev · height · timestamp · miner · txids · nonce) must meet the
+  current difficulty (leading zero bits, retargeting toward a target
+  block time), coinbase pays subsidy (halving schedule, capped at
+  9,700 QUA — the 21M genesis is a documented pre-mine) plus swept fees
+  to the miner, and received blocks are validated header-first
+  (difficulty lies, no-work, wrong parents, txid tampering, replays
+  all rejected). `python3 -m quanta.miner` mines demo blocks in one
+  command. Honest scope: single-chain demo — no fork choice, reorg,
+  or relay (§27); real consensus stays a mainnet-gate item.
 - **Confidential DEX (v0.10)** — two-asset notes (`C = A·r + v1·G +
   v2·G2`, both amounts hidden) and a constant-product **swap pool**
   whose single rolling note holds both reserves privately: a swap spends
@@ -72,7 +82,9 @@ python3 -m unittest -v test_testnet       # devnet-0 multi-node testnet: 11 test
 python3 -m unittest -v test_ct            # constant-time guard: 12 tests
 python3 -m unittest -v test_da            # v0.9: DA, dandelion, blake3, caps: 17 tests
 python3 -m unittest -v test_dex           # v0.10: confidential swap pool: 15 tests
+python3 -m unittest -v test_pow          # v0.11: proof-of-work chain: 28 tests
 python3 -m unittest -v test_audit         # audit-readiness guard: 20 tests
+python3 -m quanta.miner                   # or just… mine: PoW demo chain
 python3 demo.py                           # base economy walkthrough (~2 s)
 python3 demo2.py                          # two-tier amortization demo (~50 s)
 python3 demo3.py                          # devnet-0 testnet run (~30 s)
@@ -137,6 +149,8 @@ quanta/tx.py         transaction structures + shared statement builders
 quanta/chain.py      Ledger: pool, nullifiers, validation, blocks
 quanta/wallet.py     keys, scanning, tx construction
 quanta/dex.py        two-asset confidential swap pool (v0.10 DEX leg)
+quanta/pow.py        proof-of-work: header hash, difficulty, retarget, subsidy
+quanta/miner.py      the demo miner (python3 -m quanta.miner)
 quanta/notetree.py   incremental note-commitment tree (witnesses for exits)
 quanta/nulltree.py   nullifier SMT — membership + non-membership proofs
 quanta/aggregator.py the aggregation tier: queue → batch-verify → certify

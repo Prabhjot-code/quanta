@@ -1,4 +1,4 @@
-# AUDIT.md — external auditor's guide to Quanta v0.10.0
+# AUDIT.md — external auditor's guide to Quanta v0.11.0
 
 **Read this first.** Quanta is an *educational research prototype* of a
 post-quantum private smart-contract chain. It has **not been audited, is
@@ -35,6 +35,7 @@ python3 -m unittest -v test_testnet        # devnet-0 multi-node: 11 tests
 python3 -m unittest -v test_ct             # constant-time guard: 12 tests
 python3 -m unittest -v test_da             # DA/dandelion/blake3: 17 tests
 python3 -m unittest -v test_dex           # confidential swap pool: 15 tests
+python3 -m unittest -v test_pow          # proof-of-work chain: 28 tests
 python3 -m unittest -v test_audit          # THIS document's guard: 20 tests
 python3 demo.py && python3 demo2.py && python3 demo3.py
 ```
@@ -55,6 +56,7 @@ Environment switches (all fail-loud, never silent fallbacks):
 | 8 | `vm.py` — `run` | script sandbox escape (stack limits, opcode surface) | `TestVM` |
 | 9 | `erasure.py` | reconstruction of wrong data; root bypass | `TestErasure` |
 | 10 | `net.py` / `testnet.py` | dandelion attribution; gossip replay | `TestDandelion`, `TestNetworkAttacks` |
+| 12 | `pow.py` / `chain.py` — `mine`, `receive_block`, retarget | header forgery (no-work); difficulty lies; timestamp games by a miner; coinbase theft | `test_reject_tampered_nonce_no_work`, `test_reject_wrong_declared_difficulty`, `TestRetarget`, `test_first_block_mined_and_coinbase` |
 | 11 | `dex.py` + `lattice.py` two-asset (`commit2`/`prove_range2`) | swap conservation forgery; forged-nullifier re-spend; range2 in the G2 slot; pool-note rolling (off-chain note spend) | `test_swap_lifecycle_and_conservation`, `test_non_conserving_swap_rejected`, `test_forged_nullifier_respend_rejected`, `test_second_swap_uses_rolled_pool_note` |
 
 ## 4. Claim inventory (what we claim, with evidence)
@@ -90,6 +92,14 @@ Every claim below is bound to a named test by `test_audit.py`
     (fresh tx, one z-element tampered, sighash untouched).
 15. **SWAP/MINT2 serialize through the devnet wire codec** (roundtrip
     byte-identical — the DEX is devnet-transportable).
+16. **Every block carries real proof-of-work at the expected
+    difficulty** — received headers are verified in one hash; no-work,
+    wrong-parent, txid-tampered, replayed, and difficulty-lying blocks
+    are all rejected (test_pow.py, 27 tests).
+17. **Coinbase economics are enforced**: halving subsidy capped at
+    9,700 QUA (test-pinned series), swept fees paid to the block's
+    miner, retargeting raises/lowers difficulty toward the target
+    block time.
 
 ## 5. Known limitations — the honest list (start here)
 

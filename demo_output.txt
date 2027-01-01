@@ -28,8 +28,8 @@ Quanta — post-quantum private smart-contract cash (demo)
   via a zero-knowledge sigma OR-proof — no amount, sender or
   recipient is revealed; authorization *is* the proof, so nothing
   links Alice's identity to the payment.
-  network view: {'type': 'SPEND', 'ring_size': 5, 'nullifier': '030500000001d017…', 'fee_public': 2, 'outputs': 2}
-  ring members : ['55f7dfc7', '9444d7ac', 'cfbfd56e', 'cfbfd56e', '2253446d']
+  network view: {'type': 'SPEND', 'ring_size': 5, 'nullifier': '030500000001ec04…', 'fee_public': 2, 'outputs': 2}
+  ring members : ['9c54e932', 'ba864851', 'e5c75e7c', '14594ac0', 'e5c75e7c']
   private view : alice=168 bob=90 (bob's note decrypted from the tx)
 
 ==============================================================================
@@ -40,7 +40,7 @@ Quanta — post-quantum private smart-contract cash (demo)
   unlocks it — the note's *value stays confidential* throughout.
   carol attempts to redeem without the preimage…
     ✓ rejected: script execution failed: EQUALVERIFY failed
-  carol redeems with the true preimage → network view: {'type': 'SCRIPT_SPEND', 'input_cm': '030500000001f51e…', 'nullifier': '030500000001634b…', 'fee_public': 0, 'outputs': 1, 'script_bytes': 37}
+  carol redeems with the true preimage → network view: {'type': 'SCRIPT_SPEND', 'input_cm': '03050000000152e1…', 'nullifier': '030500000001c6af…', 'fee_public': 0, 'outputs': 1, 'script_bytes': 37}
   carol balance: 75 QUA
 
 ==============================================================================
@@ -52,7 +52,7 @@ Quanta — post-quantum private smart-contract cash (demo)
   dave tries to redeem early, at height 3…
     ✓ rejected: script execution failed: final stack top not truthy
   at height 4 the script HEIGHT≥4 passes → dave=65 QUA
-  network view: {'type': 'SCRIPT_SPEND', 'input_cm': '0305000000013056…', 'nullifier': '0305000000017ba8…', 'fee_public': 0, 'outputs': 1, 'script_bytes': 13}
+  network view: {'type': 'SCRIPT_SPEND', 'input_cm': '0305000000019416…', 'nullifier': '0305000000014761…', 'fee_public': 0, 'outputs': 1, 'script_bytes': 13}
 
 ==============================================================================
   5 · SMART CONTRACT #3 — 2-of-2 multisig confidential note
@@ -61,7 +61,7 @@ Quanta — post-quantum private smart-contract cash (demo)
   is final before the witness, so Alice and Bob each produce an
   XMSS signature over it; both signatures go on the VM stack.
   redeemed → alice=188 QUA (168 change + 20 multisig)
-  network view: {'type': 'SCRIPT_SPEND', 'input_cm': '030500000001118f…', 'nullifier': '0305000000010e4c…', 'fee_public': 0, 'outputs': 1, 'script_bytes': 4}
+  network view: {'type': 'SCRIPT_SPEND', 'input_cm': '0305000000014d9f…', 'nullifier': '0305000000019408…', 'fee_public': 0, 'outputs': 1, 'script_bytes': 4}
 
 ==============================================================================
   6 · ATTACK ATTEMPTS — all rejected by validation
@@ -81,11 +81,11 @@ Quanta — post-quantum private smart-contract cash (demo)
   blocks             : 6
   note pool          : 13 commitments, values hidden
   nullifiers         : 4 (spent-ness, not linked to notes)
-  fees collected     : 2 QUA
-  transparent supply : 20999480 QUA remains with founder
+  fees collected     : 0 QUA
+  transparent supply : 20999782 QUA remains with founder
   network CANNOT see : amounts, senders, recipients, wallet balances
   private view       : alice=188 bob=90 carol=75 dave=65 founder=100
-  conservation      : Σ private balances = 518 vs 520 minted − fees = 518  ✓
+  conservation      : Σ private balances = 518 vs 520 minted − 2 swept fees = 518  ✓
 
 ==============================================================================
   Quanta demo complete — toy parameters, see DESIGN.md §9.

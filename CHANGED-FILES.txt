@@ -1,0 +1,32 @@
+M	.github/workflows/ci.yml
+M	AUDIT.md
+M	CHANGELOG.md
+M	DESIGN.md
+M	README.md
+M	demo.py
+M	demo2_output.txt
+M	demo3_output.txt
+M	demo4.py
+A	demo5.py
+A	demo5_output.txt
+M	demo_output.txt
+M	explorer.html
+M	quanta/__init__.py
+M	quanta/chain.py
+A	quanta/miner.py
+A	quanta/pow.py
+M	scripts/audit.sh
+M	test_audit.py
+A	test_pow.py
+M	test_quanta.py
+
+# How to apply (on your machine, in your local clone):
+#   cd /Users/prabhjot.singh/Desktop/E-FARAD/Crypto/quanta
+#   tar xzf quanta-v0.11.0-files.tar.gz    # overlays changed files in place
+#   bash scripts/audit.sh                  # verify: ALL GREEN expected
+#   git add -A && git commit && git push    # then raise the PR
+#
+# New files (A): quanta/pow.py, quanta/miner.py, test_pow.py,
+#                demo5.py, demo5_output.txt
+# Everything else (M) replaces the existing file in place.
+# Version: 0.10.0 -> 0.11.0 (proof-of-work — DESIGN.md §27).

@@ -20,7 +20,8 @@ jobs:
       - name: Unit suites
         run: |
           python3 -m unittest test_quanta test_aggregation test_profiles \
-                                  test_testnet test_ct test_da test_dex test_audit
+                                  test_testnet test_ct test_da test_dex \
+                                  test_pow test_audit
 
   audit-reproduction:
     # the auditor's one command — all suites + all demos + transcript markers

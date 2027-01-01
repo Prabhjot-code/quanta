@@ -1,4 +1,4 @@
-"""External-audit readiness guard (v0.10.0): machine-checkable claims.
+"""External-audit readiness guard (v0.11.0): machine-checkable claims.
 
 Mirrors the audit posture of reference PQ libraries (go-clatter):
   * KATs        — pinned deterministic vectors an auditor reproduces
@@ -20,6 +20,7 @@ import sys
 import unittest
 
 import quanta
+from quanta import pow as POW
 from quanta.hashing import shake, encode
 from quanta.lattice import commit, D
 from quanta.notes import nullifier, nullifier_tag
@@ -31,7 +32,8 @@ from quanta.vm import vm_hash, script_hash
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUITES = ["test_quanta", "test_aggregation", "test_profiles",
-          "test_testnet", "test_ct", "test_da", "test_dex", "test_audit"]
+          "test_testnet", "test_ct", "test_da", "test_dex", "test_pow",
+          "test_audit"]
 
 # ---------------------------------------------------------------------------
 # 1. Known-answer tests — pinned deterministic outputs (demo profile)
@@ -55,6 +57,19 @@ class TestKATs(unittest.TestCase):
             encode([1, b"x", [2, 3], None]).hex(),
             "030400000001010000000000000002010000007803020000000102000000"
             "0000000001030000000000000004")
+
+    def test_pow_header_hash(self):
+        self.assertEqual(
+            POW.pow_hash(b"\x00" * 32, 1, 1_700_000_000,
+                         b"\x01" * 32, [b"\x02" * 8], 0).hex(),
+            "944520e9e0dd9c035d0011a8b9883617203f9ecf6efab84e17c3a459bd8e0089")
+
+    def test_pow_mining_deterministic(self):
+        nonce, digest, tries = POW.mine(b"\x00" * 32, 1, 1_700_000_000,
+                                        b"\x01" * 32, [b"\x02" * 8], 8)
+        self.assertEqual((nonce, digest.hex(), tries),
+                         (52, "0099afac96c2278d9b85b665b65bf17e047b3fb8b511b56"
+                          "fa4ea6bee0bb55042", 53))
 
     def test_commitment(self):
         self.assertEqual(
@@ -180,6 +195,18 @@ CLAIMS = [
      "test_dex.py", "test_corrupted_binding_proof_rejected"),
     ("SWAP/MINT2 serialize through the devnet wire codec (roundtrip)",
      "test_dex.py", "test_swap_and_mint2_wire_roundtrip"),
+    ("every block carries real proof-of-work at the expected difficulty",
+     "test_pow.py", "test_first_block_mined_and_coinbase"),
+    ("difficulty retargets toward the target block time (up and down)",
+     "test_pow.py", "test_fast_blocks_harder"),
+    ("coinbase pays subsidy + swept fees to the block's miner",
+     "test_pow.py", "test_fees_paid_to_miner"),
+    ("no-work / tampered headers rejected on receive",
+     "test_pow.py", "test_reject_tampered_nonce_no_work"),
+    ("replayed blocks and wrong-parent blocks rejected",
+     "test_pow.py", "test_reject_block_replay"),
+    ("PoW runs under the BLAKE3 backend too (hash agility is total)",
+     "test_pow.py", "test_pow_works_under_blake3_backend"),
 ]
 
 
@@ -198,7 +225,7 @@ class TestClaimsMatrix(unittest.TestCase):
     def test_claims_matrix_is_sized(self):
         """If you add a security claim to the docs, add it here — the
         count assertion makes a silent shrink visible in review."""
-        self.assertGreaterEqual(len(CLAIMS), 24)
+        self.assertGreaterEqual(len(CLAIMS), 30)
 
 
 # ---------------------------------------------------------------------------
